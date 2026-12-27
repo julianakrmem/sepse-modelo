@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sepse: o modelo treinado — Juliana Carmem Costa</title>
+<meta name="description" content="Modelo de alerta precoce de sepse em UTI treinado com dados reais e abertos do MIMIC-IV Demo, comparado com qSOFA e SOFA, com o limite da evidência declarado.">
+<style>
+  :root {
+    --fundo: #f6f4ef; --cartao: #ffffff; --texto: #1f2a2e; --suave: #56676c;
+    --borda: #e2e4df; --primaria: #2f6f62; --primaria-clara: #e8f3ef;
+    --atencao: #a5522c; --atencao-bg: #f8ece5; --raio: 16px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #141a19; --cartao: #1c2422; --texto: #e7ecea; --suave: #a3b1ad;
+      --borda: #2d3836; --primaria: #5fb8a3; --primaria-clara: #1d302c;
+      --atencao: #e0916a; --atencao-bg: #33241d;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fundo); color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+  header { padding: 2.5rem 0 1.5rem; }
+  h1 { margin: 0 0 .4rem; font-size: 1.9rem; line-height: 1.2; letter-spacing: -.02em; }
+  .selo { margin: 0; color: var(--primaria); font-weight: 600; font-size: .9rem; }
+  .subtitulo { color: var(--suave); max-width: 62ch; }
+  section {
+    background: var(--cartao); border: 1px solid var(--borda);
+    border-radius: var(--raio); padding: 1.4rem 1.5rem; margin-bottom: 1.25rem;
+  }
+  h2 { margin: 0 0 .8rem; font-size: 1.15rem; }
+  p { margin: 0 0 .8rem; }
+  .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; }
+  .numero { background: var(--primaria-clara); border-radius: 12px; padding: 1rem; }
+  .numero strong { display: block; font-size: 1.6rem; line-height: 1.1; color: var(--primaria); }
+  .numero span { font-size: .85rem; color: var(--suave); }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: .55rem .5rem; border-bottom: 1px solid var(--borda); }
+  th { color: var(--suave); font-weight: 600; }
+  img { max-width: 100%; height: auto; border-radius: 12px; background: #fff; }
+  .limite { background: var(--atencao-bg); border-radius: 12px; padding: 1rem 1.1rem; }
+  .limite h2 { color: var(--atencao); }
+  ul { padding-left: 1.2rem; margin: 0 0 .8rem; }
+  li { margin-bottom: .4rem; }
+  a { color: var(--primaria); }
+  footer { color: var(--suave); font-size: .88rem; padding-top: 1rem; }
+  .rolagem { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <p class="selo">Machine learning aplicado à saúde · prova de conceito</p>
+    <h1>Sepse: o modelo treinado</h1>
+    <p class="subtitulo">
+      O trabalho teórico propunha um modelo explicável de alerta precoce de sepse em UTI.
+      Aqui ele sai do papel: foi treinado com dados reais e abertos, comparado com os escores
+      que a clínica já usa, e o resultado está publicado com o limite dele dito na cara.
+    </p>
+  </header>
+
+  <section>
+    <h2>A coorte</h2>
+    <div class="numeros">
+      <div class="numero"><strong>134</strong><span>internações de UTI de adultos</span></div>
+      <div class="numero"><strong>26</strong><span>com diagnóstico de sepse (19,4%)</span></div>
+      <div class="numero"><strong>24h</strong><span>janela de observação, a partir da admissão</span></div>
+      <div class="numero"><strong>98</strong><span>variáveis de sinais vitais e exames</span></div>
+    </div>
+    <p style="margin-top:1rem">
+      Base: MIMIC-IV Clinical Database Demo 2.2, a versão aberta do banco de UTI do
+      Beth Israel Deaconess Medical Center, com 100 pacientes. Sinais vitais e exames das
+      primeiras 24 horas entraram como média, mínimo, máximo, variação e tendência.
+      O desfecho é o diagnóstico de sepse registrado na internação (CID-9 038, 995.91,
+      995.92 e 785.52; CID-10 A40, A41 e R65.2). A avaliação é por validação cruzada
+      estratificada de cinco dobras: nenhum paciente é avaliado pelo modelo que o viu.
+    </p>
+  </section>
+
+  <section>
+    <h2>O resultado</h2>
+    <div class="rolagem">
+      <table>
+        <thead>
+          <tr>
+            <th>Modelo ou escore</th><th>AUROC</th><th>Sensibilidade</th>
+            <th>Especificidade</th><th>Valor preditivo positivo</th><th>Alertas</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Random Forest</strong></td><td>0,713</td><td>7,7%</td><td>98,1%</td><td>50,0%</td><td>4</td></tr>
+          <tr><td>Regressão Logística</td><td>0,666</td><td>42,3%</td><td>79,6%</td><td>33,3%</td><td>33</td></tr>
+          <tr><td>Gradient Boosting</td><td>0,662</td><td>15,4%</td><td>94,4%</td><td>40,0%</td><td>10</td></tr>
+          <tr><td>qSOFA, 2 critérios</td><td>0,630</td><td>100%</td><td>7,4%</td><td>20,6%</td><td>126</td></tr>
+          <tr><td>SOFA simplificado</td><td>0,605</td><td>15,4%</td><td>93,5%</td><td>36,4%</td><td>11</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:1rem">
+      O Random Forest discrimina melhor que os escores clínicos, e mesmo assim, no limiar
+      padrão de 0,5, ele encontra só 2 dos 26 casos. É a lição que a literatura já tinha
+      mostrado: AUROC bonito não é alerta útil. O qSOFA faz o contrário, encontra todos os
+      casos e alerta em 126 das 134 internações, o que na prática é ruído.
+    </p>
+    <img src="graficos/curvas_roc.png" alt="Curvas ROC dos três modelos e dos dois escores clínicos, com o Random Forest acima dos demais e todos acima da diagonal do acaso.">
+  </section>
+
+  <section>
+    <h2>O que o modelo olha</h2>
+    <p>
+      A explicabilidade é por SHAP, como a proposta previa. As variáveis que mais pesam são
+      temperatura e frequência respiratória, que é o que a clínica esperaria. Mas repare em
+      duas que aparecem no topo: o número de dosagens de glicose e o de lactato. Isso não é
+      fisiologia, é comportamento da equipe: quem preocupa, colhe mais exame. Um modelo que
+      aprende isso está aprendendo o hospital, não a sepse, e é exatamente o tipo de atalho
+      que quebra quando o modelo muda de serviço.
+    </p>
+    <img src="graficos/shap_importancia.png" alt="Gráfico de barras da importância média no SHAP, com temperatura máxima e frequência respiratória no topo e o número de dosagens de glicose e de lactato entre as dez primeiras.">
+  </section>
+
+  <section class="limite">
+    <h2>O limite, sem enfeite</h2>
+    <ul>
+      <li><strong>100 pacientes.</strong> A base aberta é uma amostra de demonstração. O número aqui é prova de que o encanamento funciona, não desempenho clínico.</li>
+      <li><strong>O desfecho é o diagnóstico da alta</strong>, não o momento em que a sepse começou. Então isto classifica a internação; ainda não prediz com antecedência de horas, como a proposta descreve.</li>
+      <li><strong>qSOFA e SOFA estão incompletos</strong>: a base de demonstração não traz a escala de Glasgow, e o SOFA aqui usa só plaquetas, bilirrubina, creatinina e pressão média.</li>
+      <li><strong>Um hospital só, nos Estados Unidos.</strong> Nada aqui foi validado em paciente brasileiro, e registro eletrônico de alta granularidade não é a realidade da maioria das UTIs do SUS.</li>
+      <li><strong>Não é ferramenta clínica.</strong> Não use para decidir conduta.</li>
+    </ul>
+    <p>
+      O passo seguinte é rodar o mesmo código na base completa do MIMIC-IV, que pede
+      credenciamento no PhysioNet, curso de ética em pesquisa e assinatura do termo de uso.
+      O termo proíbe compartilhar o dado, então essa etapa roda no computador da autora, e só
+      os resultados agregados são publicados.
+    </p>
+  </section>
+
+  <section>
+    <h2>Base científica</h2>
+    <ul>
+      <li>Johnson AEW, et al. MIMIC-IV, a freely accessible electronic health record dataset. <em>Scientific Data</em>. 2023;10:1. A base de onde vêm os dados.</li>
+      <li>Singer M, et al. The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). <em>JAMA</em>. 2016;315(8):801-810. A definição de sepse e os escores SOFA e qSOFA.</li>
+      <li>Wong A, et al. External validation of a widely implemented proprietary sepsis prediction model in hospitalized patients. <em>JAMA Internal Medicine</em>. 2021;181(8):1065-1070. O contraponto: na validação externa, o modelo proprietário perdeu a maior parte dos casos e alertou em cerca de 18% das internações.</li>
+      <li>Lundberg SM, Lee SI. A unified approach to interpreting model predictions. <em>Advances in Neural Information Processing Systems</em>. 2017;30. O SHAP usado para explicar o modelo.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>
+      Projeto de Juliana Carmem Costa, estudante de Medicina (FAG) e de Terapia Ocupacional
+      (UniFatecie). Código e dados agregados no
+      <a href="https://github.com/julianakrmem/sepse-modelo">GitHub</a>.
+      Painel epidemiológico relacionado:
+      <a href="https://julianakrmem.github.io/sepse-em-numeros/">Sepse em Números</a>.
+    </p>
+  </footer>
+</div>
+</body>
+</html>
